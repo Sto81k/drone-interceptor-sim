@@ -13,9 +13,10 @@
     "-v", "/usr/lib/wsl:/usr/lib/wsl",
     "-e", "LD_LIBRARY_PATH=/usr/lib/wsl/lib",
     "-e", "GALLIUM_DRIVER=d3d12",
-    "-e", "MESA_D3D12_DEFAULT_ADAPTER_NAME=AMD",
+    "-e", "MESA_D3D12_DEFAULT_ADAPTER_NAME=${localEnv:MESA_D3D12_DEFAULT_ADAPTER_NAME}",
     "-e", "LIBGL_ALWAYS_SOFTWARE=0"
   ],
+  "initializeCommand": "mkdir -p \"$HOME/.ssh\"",
   "mounts": [
     "source=${localEnv:HOME}/.ssh,target=/root/.ssh,type=bind,readonly"
   ],
@@ -33,6 +34,6 @@
       ]
     }
   },
-  "postCreateCommand": "cd /workspace/ros2_ws && colcon build --symlink-install && mkdir -p /workspace/run",
+  "postCreateCommand": "bash -c 'source /opt/ros/humble/setup.bash && cd /workspace/ros2_ws && colcon build --symlink-install && mkdir -p /workspace/run'",
   "remoteUser": "root"
 }

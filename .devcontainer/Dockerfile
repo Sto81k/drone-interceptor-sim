@@ -45,6 +45,22 @@ RUN export $(grep -v '^#' /tmp/versions.env | xargs) && \
 
 USER root
 
+# ArduPilot і ardupilot_gazebo зібрані в /opt/external, а не в /workspace/external
+# (setup_env.bash за замовчуванням шукає їх там). Без цього Gazebo не знайде
+# ArduPilotPlugin, а sim_vehicle.py не буде в PATH.
+ENV ARDUPILOT_DIR=/opt/external/ardupilot \
+    ARDUPILOT_GAZEBO_DIR=/opt/external/ardupilot_gazebo
+
+# 1) Репозиторії належать іншому користувачу -> git (і waf усередині sim_vehicle.py)
+#    падає з "detected dubious ownership". Дозволяємо всі каталоги.
+# 2) MAVProxy/pymavlink поставлені через pip --user для ardupilot_user, тож root
+#    їх не бачить. Обгортка запускає mavproxy.py з site-packages того користувача,
+#    не підмішуючи їх (зокрема numpy 2.x) у решту Python root-а.
+RUN git config --system --add safe.directory '*' && \
+    printf '#!/bin/sh\nexec env PYTHONUSERBASE=/home/ardupilot_user/.local python3 /home/ardupilot_user/.local/bin/mavproxy.py "$@"\n' \
+      > /usr/local/bin/mavproxy.py && \
+    chmod +x /usr/local/bin/mavproxy.py
+
 RUN apt-get update && apt-get install -y mesa-utils && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m pip install --upgrade pip && \
